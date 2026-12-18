@@ -938,6 +938,33 @@
   .pay-miss{color:#ff9f0a}
   .pay-chev{font-size:22px;color:rgba(235,235,245,.3);line-height:1}
   .pay-foot{font-size:12px;color:var(--ink-3);line-height:1.6;padding:0 6px;margin:6px 0 0}
+  /* ===== 機能（カードごとの ○×一覧） ===== */
+  .feat-wrap{background:var(--paper);border-radius:14px;overflow:auto;max-height:calc(100vh - 230px);-webkit-overflow-scrolling:touch}
+  table.feat{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+  table.feat th,table.feat td{border-bottom:.5px solid rgba(255,255,255,.08);text-align:center;vertical-align:middle}
+  table.feat thead th{position:sticky;top:0;z-index:2;background:var(--fill,#2c2c2e);color:var(--ink-2);font-size:12px;font-weight:700;padding:9px 8px;min-width:68px;max-width:110px;line-height:1.3;cursor:pointer;word-break:keep-all;overflow-wrap:anywhere}
+  table.feat thead th.fc-name{left:0;z-index:3;text-align:left;cursor:default;min-width:128px;max-width:150px}
+  table.feat thead th.fc-add{color:var(--accent);min-width:52px}
+  table.feat tbody td.fc-name{position:sticky;left:0;z-index:1;background:var(--paper);text-align:left;padding:10px 10px;min-width:128px;max-width:150px;border-right:.5px solid rgba(255,255,255,.1)}
+  table.feat tbody td.fc-name .fn{font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;word-break:break-all}
+  table.feat tbody td.fc-name .fs{font-size:11px;color:var(--ink-3);margin-top:2px}
+  table.feat tbody tr.stop td.fc-name .fn{color:var(--ink-3);text-decoration:line-through}
+  table.feat td.fv{cursor:pointer;font-size:19px;font-weight:700;height:48px;user-select:none;-webkit-user-select:none}
+  table.feat td.fv.o{color:#34c759}
+  table.feat td.fv.x{color:#ff453a}
+  table.feat td.fv.e::after{content:"·";color:var(--ink-3);font-size:16px}
+  table.feat td.fv:active{background:rgba(255,255,255,.06)}
+  table.feat .fsum{font-size:10.5px;color:var(--ink-3);font-weight:600;display:block;margin-top:2px}
+  .feat-empty{padding:40px 20px;text-align:center;color:var(--ink-3);font-size:14px;line-height:1.7}
+  #feat-dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9000;padding:24px}
+  #feat-dlg .box{background:#1c1c1e;color:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%}
+  #feat-dlg h3{margin:0 0 10px;font-size:16px}
+  #feat-dlg input{width:100%;box-sizing:border-box;border:0;border-radius:10px;padding:12px;font:inherit;font-size:16px;background:#2c2c2e;color:#fff;margin-bottom:12px}
+  #feat-dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  #feat-dlg button{padding:11px;border-radius:10px;border:0;font:inherit;font-size:15px;font-weight:700;background:rgba(255,255,255,.1);color:#fff}
+  #feat-dlg button.pri{background:var(--accent);color:#000}
+  #feat-dlg button.del{background:none;color:#ff453a;width:100%;margin-top:4px}
+  #feat-dlg button:disabled{opacity:.3}
 </style>
 <script>/* iPhoneが容量不足のときに保存データを消さないよう、端末にお願いしておく */try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist();});}catch(e){}</script>
 </head>
@@ -978,6 +1005,7 @@
     <button type="button" class="tab active" data-view="matrix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="M7 13.5h3M14 13.5h3M7 17h3"/></svg><span>年表</span></button>
     <button type="button" class="tab" data-view="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 9.5h19M6 15h4"/></svg><span>カード</span></button>
     <button type="button" class="tab" data-view="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4.5 21 10"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18"/></svg><span>引き落とし</span></button>
+    <button type="button" class="tab" data-view="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11"/><circle cx="14.5" cy="14.5" r="2"/></svg><span>機能</span></button>
   </nav>
 
   <div id="view-matrix">
@@ -1022,6 +1050,18 @@
       </div>
     </div>
     <div id="cards" class="lines"></div>
+  </div>
+
+  <div id="view-feat" class="hidden">
+    <div class="toolbar">
+      <h2>機能<span class="count" id="f-count"></span></h2>
+      <div class="controls">
+        <button class="ghost" id="feat-stopped">利用中のみ</button>
+        <button id="feat-add">＋ 列</button>
+      </div>
+    </div>
+    <div class="feat-wrap"><table class="feat"><thead id="feat-head"></thead><tbody id="feat-body"></tbody></table></div>
+    <p class="pay-foot">カードの並びは年表と同じです。マスをタップすると ○ → × → 空欄 の順に切りかわります。列の名前をタップすると、名前の変更・並べかえ・削除ができます。</p>
   </div>
 
   <div id="view-pay" class="hidden">
@@ -1718,14 +1758,95 @@ function renderAll(){
   const d = new Date();
   $("#now").textContent = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
   renderSummary();
-  if(currentView==="matrix") renderMatrix(); else if(currentView==="pay") renderPay(); else renderCards();
+  if(currentView==="matrix") renderMatrix(); else if(currentView==="pay") renderPay(); else if(currentView==="feat") renderFeat(); else renderCards();
   // datalist
   $("#issuer-list").innerHTML = KNOWN_ISSUERS.map(i=>`<option value="${esc(i)}">`).join("");
   $("#point-list").innerHTML = KNOWN_POINTS.map(i=>`<option value="${esc(i)}">`).join("");
 }
 
+// === 機能（カードごとの ○×） ===
+// 列の名前と並びは端末に保存（mycredeck_features）。値はカードごとに c.feats = { 列名: true(○) / false(×) }。
+// 値をカード側に持つので、バックアップのファイル（カードの配列）にそのまま入る。取りこむと列もそこから戻る。
+const FEAT_KEY = "mycredeck_features";
+let featShowStopped = false;
+function featCols(){
+  let cols = [];
+  try{ const v = JSON.parse(localStorage.getItem(FEAT_KEY)); if(Array.isArray(v)) cols = v.filter(x=>typeof x==="string" && x); }catch{}
+  // カードにだけある列（取りこみ直後など）も足す
+  cards.forEach(c=>Object.keys(c.feats||{}).forEach(k=>{ if(!cols.includes(k)) cols.push(k); }));
+  return cols;
+}
+function saveFeatCols(cols){ localStorage.setItem(FEAT_KEY, JSON.stringify(cols)); }
+function renderFeat(){
+  const cols = featCols();
+  const list = cards.filter(c=>featShowStopped || c.status!=="stop");
+  $("#f-count").textContent = ` ${list.length}枚・${cols.length}項目`;
+  $("#feat-stopped").textContent = featShowStopped ? "解約済も表示" : "利用中のみ";
+  $("#feat-stopped").classList.toggle("on", featShowStopped);
+  $("#feat-head").innerHTML = `<tr><th class="fc-name">カード</th>${cols.map((k,i)=>{
+      const n = list.filter(c=>(c.feats||{})[k]===true).length;
+      return `<th data-fcol="${i}">${esc(k)}<span class="fsum">○ ${n}枚</span></th>`;
+    }).join("")}<th class="fc-add" id="feat-add2">＋</th></tr>`;
+  if(!list.length){ $("#feat-body").innerHTML = `<tr><td colspan="${cols.length+2}"><div class="feat-empty">カードがありません</div></td></tr>`; }
+  else if(!cols.length){ $("#feat-body").innerHTML = list.map(c=>`<tr class="${c.status==="stop"?"stop":""}"><td class="fc-name"><div class="fn">${esc(c.name||"無題")}</div></td><td>${c===list[0]?`<div class="feat-empty" style="padding:14px 10px;text-align:left">右上の「＋ 列」から、<br>「キャッシング機能あり」のような項目を足してください。</div>`:""}</td><td></td></tr>`).join(""); }
+  else $("#feat-body").innerHTML = list.map(c=>{
+    const f = c.feats||{};
+    return `<tr class="${c.status==="stop"?"stop":""}"><td class="fc-name"><div class="fn">${esc(c.name||"無題")}</div>${c.issuer?`<div class="fs">${esc(c.issuer)}</div>`:""}</td>${cols.map(k=>{
+      const v = f[k]; const cls = v===true?"o":v===false?"x":"e";
+      return `<td class="fv ${cls}" data-fcard="${c.id}" data-fkey="${esc(k)}">${v===true?"○":v===false?"×":""}</td>`;
+    }).join("")}<td></td></tr>`;
+  }).join("");
+  $("#feat-add2").onclick = ()=>openFeatDlg(-1);
+  $$("#feat-head [data-fcol]").forEach(th=>th.onclick=()=>openFeatDlg(+th.dataset.fcol));
+}
+$("#feat-body").addEventListener("click", e=>{
+  const td = e.target.closest("[data-fcard]"); if(!td) return;
+  const c = cards.find(x=>x.id===td.dataset.fcard); if(!c) return;
+  const k = td.dataset.fkey, f = {...(c.feats||{})};
+  // 空 → ○ → × → 空
+  if(f[k]===true) f[k]=false; else if(f[k]===false) delete f[k]; else f[k]=true;
+  c.feats = f; save(cards); renderFeat();
+});
+$("#feat-add").onclick = ()=>openFeatDlg(-1);
+$("#feat-stopped").onclick = ()=>{ featShowStopped=!featShowStopped; renderFeat(); };
+function openFeatDlg(idx){
+  const cols = featCols(), editing = idx>=0, old = editing?cols[idx]:"";
+  $("#fd-title").textContent = editing ? "列を編集" : "列を追加";
+  $("#fd-name").value = old;
+  $("#fd-move").style.display = editing ? "" : "none";
+  $("#fd-del").style.display = editing ? "" : "none";
+  $("#fd-left").disabled = idx<=0; $("#fd-right").disabled = !editing || idx>=cols.length-1;
+  const bg = $("#feat-dlg"); bg.style.display="flex";
+  setTimeout(()=>$("#fd-name").focus(), 50);
+  const close = ()=>{ bg.style.display="none"; };
+  const move = (d)=>{ const c2=cols.slice(); const [x]=c2.splice(idx,1); c2.splice(idx+d,0,x); saveFeatCols(c2); close(); renderFeat(); };
+  $("#fd-cancel").onclick = close;
+  $("#fd-left").onclick = ()=>move(-1);
+  $("#fd-right").onclick = ()=>move(1);
+  $("#fd-name").onkeydown = (e)=>{ if(e.key==="Enter" && !e.isComposing) $("#fd-ok").click(); };
+  $("#fd-ok").onclick = ()=>{
+    const name = $("#fd-name").value.trim();
+    if(!name){ uiToast("名前を入れてください"); return; }
+    if(name!==old && cols.includes(name)){ uiToast("同じ名前の列があります"); return; }
+    if(editing){
+      if(name!==old){
+        cards.forEach(c=>{ if(c.feats && old in c.feats){ const f={...c.feats}; f[name]=f[old]; delete f[old]; c.feats=f; } });
+        save(cards);
+      }
+      cols[idx]=name;
+    } else cols.push(name);
+    saveFeatCols(cols); close(); renderFeat();
+  };
+  $("#fd-del").onclick = async ()=>{
+    close();
+    if(!(await uiAsk(`「${old}」の列を消しますか？\nこの列の ○× もすべて消えます。`, "消す"))) return;
+    cards.forEach(c=>{ if(c.feats && old in c.feats){ const f={...c.feats}; delete f[old]; c.feats=f; } });
+    save(cards); saveFeatCols(cols.filter((_,i)=>i!==idx)); renderFeat();
+  };
+}
+
 // === タブ切替 ===
-const VIEW_TITLE = {matrix:"年表", cards:"カード", pay:"引き落とし"};
+const VIEW_TITLE = {matrix:"年表", cards:"カード", pay:"引き落とし", feat:"機能"};
 $("#navAdd").onclick = ()=>openModal(null);
 $$(".tab").forEach(t=>{
   t.onclick = ()=>{
@@ -1735,7 +1856,8 @@ $$(".tab").forEach(t=>{
     $("#view-matrix").classList.toggle("hidden", currentView!=="matrix");
     $("#view-cards").classList.toggle("hidden", currentView!=="cards");
     $("#view-pay").classList.toggle("hidden", currentView!=="pay");
-    $(".summary").classList.toggle("hidden", currentView==="pay");
+    $("#view-feat").classList.toggle("hidden", currentView!=="feat");
+    $(".summary").classList.toggle("hidden", currentView==="pay" || currentView==="feat");
     $("#navTitle").textContent = VIEW_TITLE[currentView] || "";
     window.scrollTo(0,0);
     renderAll();
@@ -2089,6 +2211,7 @@ $("#backup-import-file").addEventListener("change", async e=>{
       id:c.id||uid(), name:c.name||"", type:(c.type==="debit"?"debit":"credit"), purpose:c.purpose||"", rate:(c.rate===""||c.rate==null)?"":(+c.rate||0), point:c.point||"", family:!!c.family, corporate:!!c.corporate, noPhysical:!!c.noPhysical, brand:BRANDS[c.brand]?c.brand:"other",
       issuer:c.issuer||"", since:c.since||"", usingSince:c.usingSince||"", issueApprox:!!c.issueApprox, rankReset:!!c.rankReset, status:c.status||"active", stoppedAt:c.stoppedAt||"",
       fee:+c.fee||0, feeReal:(c.feeReal===""||c.feeReal==null)?"":(+c.feeReal||0), feeMonth:c.feeMonth||"", yearStartMonth:c.yearStartMonth||"", feeCond:c.feeCond||"", closing:c.closing||"", payment:c.payment||"", account:c.account||"", limit:(c.limit===""||c.limit==null)?"":(+c.limit||0), cashLimit:(c.cashLimit===""||c.cashLimit==null)?"":(+c.cashLimit||0), note:c.note||"",
+      ...(c.feats && typeof c.feats==="object" ? { feats: Object.fromEntries(Object.entries(c.feats).filter(([k,v])=>k && typeof v==="boolean")) } : {}),
     }));
     save(cards); renderAll(); renderSnapshots();
     mcToast(`${cards.length}枚のデータを取り込みました`);
@@ -2311,7 +2434,7 @@ $("#wb-banner-later").onclick = ()=>{
 renderAll();
 wbCheck();
 // ---------- バージョン ----------
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 document.getElementById('versionLabel').textContent = 'v' + APP_VERSION + ' / マイクレカデッキ';
   // ---------- Service Worker + 自動アップデート ----------
   if ('serviceWorker' in navigator) {
@@ -2393,6 +2516,10 @@ document.getElementById('versionLabel').textContent = 'v' + APP_VERSION + ' / �
   })();
 </script>
 <div id="ui-toast" style="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);background:rgba(28,28,30,.94);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;z-index:9000;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center;font-family:inherit"></div>
+<div id="feat-dlg"><div class="box"><h3 id="fd-title">列を追加</h3><input id="fd-name" placeholder="例：キャッシング機能あり" enterkeyhint="done"/>
+  <div class="row2" id="fd-move"><button type="button" id="fd-left">← 左へ</button><button type="button" id="fd-right">右へ →</button></div>
+  <div class="row2"><button type="button" id="fd-cancel">やめる</button><button type="button" class="pri" id="fd-ok">保存</button></div>
+  <button type="button" class="del" id="fd-del">この列を消す</button></div></div>
 <div id="ui-ask" style="position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:9001;padding:24px"><div style="background:#fff;color:#1c1c1e;border-radius:16px;padding:20px 18px 14px;max-width:330px;width:100%;font-family:inherit"><p id="ui-ask-msg" style="margin:0 0 16px;font-size:15px;line-height:1.7;white-space:pre-line;text-align:center"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" id="ui-ask-no" style="padding:11px;border-radius:10px;border:0;background:rgba(0,0,0,.07);color:inherit;font:inherit;font-size:15px;font-weight:700">やめる</button><button type="button" id="ui-ask-yes" style="padding:11px;border-radius:10px;border:0;background:#E5484D;color:#fff;font:inherit;font-size:15px;font-weight:700">OK</button></div></div></div>
 <script>
   // 自前のお知らせ・確認（iPhoneのホーム画面アプリでは alert/confirm が出ないことがあるため）
